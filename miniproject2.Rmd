@@ -1,0 +1,118 @@
+---
+title: "Linear Regression - Predicting Individual Medical Costs Billed by Health Insurance"
+author: Daphne O'Malley
+output: html_document
+---
+
+# Introduction
+Prediction models for individual healthcare costs are vital for streamlining efficiency of funds allocation, data management, and determining high vs low-risk patients and accessibility issues. Such models must be accurate to reduce potential risks and increase benefits in real-world decision-making affecting the financial planning, policies, and coverage of and by patients, providers, insurers, and policymakers in healthcare. Public concern regarding the aforementioned prediction models is directly linked to patient experience. The major benefit to patients is having personalized healthcare plans which allow them to make informed decisions about care and to understand their financial burden and capabilities. Thus, patients are able to choose the most appropriate coverage plan, including the right premiums and deductibles for them. Patients may be more likely to seek necessary treatments without hesitation when their costs have already been accurately predicted and there are no unexpected fees. If costs are overestimated, many patients could be refused coverage or treatment, or even be coerced to receive unnecessary treatments. Additionally, there are ethical considerations tied to how patient data is collected and used--particularly surrounding consent, privacy, and the protection of sensitive health information. Lack of transparency in model construction can lead to mistrust, especially if patients are unaware of how decisions affecting their care or coverage are being made. For both providers and insurers, ensuring accurate predictions is a financial must. Such predictions help with general business planning and also the management of the allocation of already scare resources and treatments. Using different models for cost predictions, causes discrepancies in data predictions and will, therefore, not align with the reality of costs incurred leading to a waste of time and resources. Over-reliance on models without human oversight may also result in mechanical or unjust decisions that fail to consider the full context of a patient's health needs. Inaccurate data leads to skewed policies or policies that may favor one group over another or discriminate other groups based on risk and ability to cover costs. Gradient boosting for cost on cost calculations would appear to be the most reliable way to predict costs, with ANN being superior for higher cost patients. However, regardless of the method used, models must be validated rigorously and continuously monitored to ensure they remain fair, relevant, and accurate across different patient populations. Policymakers face difficult decision in deciding which data and results to use to formulate policies, which can have devastating effects on many communities if misrepresented. If policies are built upon biased or poorly validated models, entire populations may be excluded from equitable care. To avoid this, model transparency, fairness, and accountability are essential in any decision-making process influenced by cost prediction algorithms.  
+
+# Exploratory Data Analysis
+The number of observations in this dataset is 1338, and the number of observations before dropping any direct identifiers was 9. After dropping the direct identifiers (**Name** and **SSN**), there are a total of 7 variables in the dataset. For the given categorical variables, the category with the highest percentage is **male** under the **sex** category, with 50.52% (50.52317) of the dataset containing males. For **children**, the highest percentage falls under **0** at 42.90% (42.899851), meaning that in this dataset, the number of children/dependents covered by health insurance is primarily 0. The category with the highest percentage is **no** under the *smoker* category with 79.52% (79.52167) of individuals in this dataset who do not smoke. For **region**, the highest beneficiary residential area in the US is **southeast**, with 27.20% (27.20478) of all people in this dataset residing in the southeast region of the US. For continuous variables (age, BMI, and charges), the mean and standard deviation are as follows: The mean age is 39.21 (39.20703) years, with a standard deviation of 14.05 (14.04996) years. The mean BMI is 30.66 (30.6634), with a standard deviation of 6.10 (6.098187). The mean charges are 13270.42 (in dollars), with a standard deviation of 12110.01 (in dollars). 
+```{r}
+# import necessary libraries
+library(tidyverse)
+library(caret)
+
+# import data
+insurance <- read.csv("insurance.csv")
+
+# explore the dataset - put direct identifiers into vectors 
+direct_identifiers <- c("Name", "SSN")
+direct_identifiers
+
+# remove direct identifiers
+insurance <- insurance %>% 
+  select(-all_of(direct_identifiers))
+
+colnames(insurance)
+
+# find the number of observations
+nrow(insurance)
+
+# find the number of variables 
+ncol(insurance)
+
+# find percentages for categorical variables
+prop.table(table(insurance$sex))*100
+prop.table(table(insurance$children))*100   # "children" is categorical for this assignment
+prop.table(table(insurance$smoker))*100
+prop.table(table(insurance$region))*100
+
+# find the mean and standard deviation for continuous variables
+# age
+mean(insurance$age, na.rm = T)
+sd(insurance$age, na.rm = T)
+
+# bmi
+mean(insurance$bmi, na.rm = T)
+sd(insurance$bmi, na.rm = T)
+
+# charges 
+mean(insurance$charges, na.rm = T)
+sd(insurance$charges, na.rm = T)
+```
+
+# Data Visualization
+This boxplot (Figure 1: Distribution of Medical Costs by Gender) shows that the median cost for both females and males is about the same. The IQR range for males is wider than for females, indicating more variability in costs among males. Both groups (females and males) have a substantial number of outliers, but there seem to be more for females than males. This boxplot (Figure 2: Distribution of Medical Costs by Number of Children/Dependents Covered by Health Insurance) shows that the median medical costs appear highest for those with 3 or 4 children/dependents, indicating individuals in these groups generally incur higher healthcare costs. The lowest median costs are observed among individuals with 1 or 5 children/dependents, and these medians look about even. Individuals with 2 children/dependents have the widest IQR, meaning there is more variability compared to other groups. The IQR is the most compact for those with 5 children/dependents, suggesting lower medical costs within that group. All groups show the presence of high-cost outliers, especially among those with 0 to 3 children/dependents, with several individuals billed over 40,000 - 60,000 (in dollars). The number of outliers declines as the number of children/dependents increases over 3. This boxplot (Figure 3: Distribution of Medical Costs by Patient/Beneficiary Smoking Status) shows that smokers tend to have a significantly higher median medical cost, approximately over 30,000 (in dollars), compared to non-smokers whose median costs appear to be closer to under 10,000 (in dollars). The IQR for smokers **yes** is much wider, meaning there is more variability in their costs. Non-smokers or **no** have a much narrower, or more compact, IQR. There are numerous outliers among the non-smokers, indicating that some individuals exceed the normal distribution of costs. These outliers reach up to a little under 40,000 (in dollars). For smokers, there are no outliers present. This boxplot (Figure 4: Distribution of Medical Costs by Geographic Region) shows that the medians between the different groups do not seem to be even, however, groups northwest and groups southwest seem to have the closest median at under 10,000 (in dollars). All groups seem to have outliers, and their minimums look to be about the same, however, there are slight differences. The southeast group seems to have the largest IQR, whereas the southwest group seems to have the smallest or most compact IQR. The southeast group has the highest maximum, which is a little over 40,000 (in dollars). Overall, we can see that group southeast has the highest distribution of medical costs compared to all other groups. The scatterplot for Figure 5 (Relationship Between Age of Primary Beneficiary/Patient and Medical Costs) shows that there is a positive linear relationship between age and medical costs, meaning that as age increases, the average individual medical costs also tend to increase. The linear trend line suggests that older patients are generally associated with higher medical costs, though the relationship is not extremely steep. However, we see a high degree of variability—even within a specific age group, the medical costs can range dramatically, from low (under 10,000 (in dollars)) to very high (over 60,000 (in dollars)). The spread of the data indicates some patients of all ages incur high medical costs, but these high-cost outliers appear more frequently among older individuals. The scatterplot for Figure 6 (Relationship Between Body Mass Index (BMI) and Medical Costs) shows that there is a moderate to weak positive linear relationship between BMI and medical costs. This suggests that, in general, individuals with higher BMIs tend to incur higher medical costs. The variability in medical costs increases with BMI. At lower BMI levels, the data points are more tightly clustered, and the majority of medical costs remain below $20,000. However, as BMI increases, the spread of medical costs becomes much wider. Some individuals with high BMIs have very high medical costs—above 50,000 (in dollars). Overall, the scatter plot shows that higher BMI is generally associated with higher medical costs, but the relationship is not very strong. 
+```{r}
+# create a boxplot for all categorical variables (sex, children, smoker, and region)
+# figure 1: charges by sex (female/male)
+ggplot(data=insurance) + aes(x = sex, y = charges) + geom_boxplot(fill="thistle") +
+   labs(title="Figure 1: Distribution of Medical Costs by Gender (sex)",x= "Gender (female/male)", y = "Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+
+# figure 2: charges by number of children (number of children covered by health insurance / Number of dependents)
+ggplot(data=insurance) + aes(x = factor(children), y = charges) + geom_boxplot(fill="lightblue") +
+   labs(title="Figure 2: Distribution of Medical Costs by Number of Children/Dependents Covered by Health Insurance",x= "Number of Children/Dependents", y = "Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+
+# figure 3: charges by smoking status
+ggplot(data=insurance) + aes(x = smoker, y = charges) + geom_boxplot(fill="plum") +
+   labs(title="Figure 3: Distribution of Medical Costs by Patient/Beneficiary Smoking Status",x= "Smoking Status (yes/no)", y = "Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+
+# figure 4: charges by region 
+ggplot(data=insurance) + aes(x = region, y = charges) + geom_boxplot(fill="turquoise1") +
+   labs(title="Figure 4: Distribution of Medical Costs by Geographic Region",x= "Geographic Region", y = "Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+
+# create scatterplots for all continuous variables (age and bmi) - by the outcome variable 
+# figure 5: age vs. charges
+ggplot(data=insurance) + aes(x = age, y = charges) + geom_point(color = "powderblue") +  geom_smooth(method=lm) +
+   labs(title="Figure 5: Relationship Between Age of Primary Beneficiary/Patient and Medical Costs",x="Age of Primary Beneficiary/Patient (in years)", y="Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+
+# figure 6: bmi vs. charges
+ggplot(data=insurance) + aes(x = bmi, y = charges) + geom_point(color = "orchid3") +  geom_smooth(method=lm) +
+   labs(title="Figure 6: Relationship Between Body Mass Index (BMI) and Medical Costs",x="Body Mass Index (BMI)", y="Individual Medical Costs Billed by Health Insurance (in dollars)") + theme(plot.title = element_text(hjust = 0.5))
+```
+
+# Multiple Linear Regression
+After training the multiple linear regression model, the model explains about 71.2% of the variance in insurance charges on unseen data. This again suggests a good fit — the model captures most signal but leaves some variability unexplained. Higher values (closer to 1) indicate stronger explanatory power. In this case, an R-squared of 0.712116 indicates this is a relatively good fit, indicating that the model captures a significant portion of the variation in the outcome (insurance charges) variable, but it could be better. The Residual Standard Error, based on the training data, shows 5975 on 997 degrees of freedom, which reflects the average prediction error in insurance charges. However, if we were to look at the RMSE (Root Mean Squared Error) on the test set. 6322.81 (6322.808868) - on average, the model's insurance charge predictions are about 6323 units off from the actual values. This gives us a sense of the typical prediction error magnitude. The variables that are statistically significant predictors of insurance charges are **age (p < 0.001)**, showing a strong positive association -- older individuals tend to have higher insurance charges. Another variable is **bmi (p < 0.001)**, showing a positive association -- higher BMI is associated with higher insurance charges. The last variable that shows a strong positive association is **smokeryes (p < 0.001)**, showing that smokers have significantly higher insurance charges. Children (p = 0.0144) has a positive association -- showing that individuals with children tend to have higher insurance charges. Regionsoutheast (p = 0.0220) and regionsouthwest (p = 0.0465) both seem to be significant as well. Being a smoker affects the predicted insurance charges by about $23,858.88 compared to non-smokers, holding other factors constant. This indicated that smoking is a significant factor in higher insurance costs. The coefficient for BMI is 347.71, which means that for each unit increase in BMI, the insurance charges are predicted to increase by 347.71 dollars, holding all other variables constant. This again shows that a higher BMI is associated with higher insurance costs. Multicollinearity occurs when predictor variables are highly correlated with each other, however, in this model there does not seem to be a clear indication of high multicollinearity based on the given coefficients. To check for multicollinearity, we could generate a correlation matrix. Some other variables that could help improve the model's accuracy are chronic conditions, such a things like diabetes, heart diseases, and so on. These can affect costs greatly. Also, type of insurance could be a good variable to have because that plays a role in costs. Another thing could be medication use, employment or occupation, etc. Medication use may play a role in determining costs and employment may relate to insurance access or risk. Some ethical considerations that should be kept in mind are protecting privacy, in this case direct identifiers were removed to make sure a patients personal health data is secure. Avoiding bias is also extremely important to keep in mind, we want to ensure that all groups are treated equally so that their is no unfairness. If collecting new or more data, individuals should be informed about how their data will be used and have the right to agree or disagree. Lastly, we want to of course make sure that all of these models are checked by human judgement, especailly because we are dealing with healthcare decisions. We want to make sure there is no misuse of these models, otherwise it could lead to unjust outcomes. 
+```{r}
+# build a multiple linear regression model
+# set seed for reproducibility
+set.seed(123)
+
+# split the dataset into training and testing using a 75%/25% split
+train_index <- createDataPartition(insurance$charges, p = 0.75, list = FALSE)
+
+# create training and testing subsets
+train_class <- insurance[train_index, ]
+test_class <- insurance[-train_index, ]
+
+# train a multiple linear regression model using 5-fold cross-validation
+model_class <- train(
+  charges ~ .,                  # model formula: predict charges using all other variables
+  data = train_class,           # training dataset
+  method = "lm",               # specify linear regression model
+  trControl = trainControl(method = "cv", number = 5)  # apply the cross-validation using 5-fold
+)
+
+# print model results -- display model summary
+model_class
+summary(model_class)
+
+# predict medical costs (charges) on the test set
+pred_charges <- predict(model_class, newdata = test_class)
+
+# evaluate model performance
+postResample(pred = pred_charges, obs = test_class$charges)
+```
+
